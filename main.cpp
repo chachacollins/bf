@@ -134,7 +134,7 @@ void eval(std::vector<Command> &commands)
     size_t dp = 0;
     size_t ip = 0;
     int data_size = 1024 * 1024;
-    unsigned char *data = new unsigned char[data_size];
+    unsigned char *data = (unsigned char *)realloc(NULL, data_size);
     memset(data, 0, data_size);
     while(true)
     {
@@ -152,7 +152,11 @@ void eval(std::vector<Command> &commands)
                 ip++;
                 break;
             case RARR:
-                //TODO: increase memory if it goes out of bounds
+                if(data_size <= dp)
+                {
+                    data_size *= 2;
+                    data = (unsigned char *)realloc(data, data_size);
+                }
                 dp += 1;
                 ip++;
                 break;
@@ -169,8 +173,9 @@ void eval(std::vector<Command> &commands)
                 ip++;
                 break;
             case COMMA:
-                std::cout << "UNIMPLEMENTED COMMA\n";
-                exit(1);
+                data[dp] = fgetc(stdin);
+                ip++;
+                break;
             case LBRACK:
                 if(data[dp] == 0)
                     ip = command.value + 1;
