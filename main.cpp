@@ -1,5 +1,7 @@
-#include <iostream>
+#include <cstring>
+
 #include <fstream>
+#include <iostream>
 #include <vector>
 
 enum CommandKind
