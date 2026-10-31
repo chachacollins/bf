@@ -60,6 +60,7 @@ public:
     std::vector<Command> get_commands()
     {
         std::vector<Command> commands;
+        commands.reserve(1024);
         std::vector<int> addr_stk;
         int idx = 0;
         for(auto c: source)
@@ -152,7 +153,6 @@ void eval(std::vector<Command> &commands)
     size_t ip = 0;
     size_t data_size = 1024 * 1024;
     unsigned char *data = (unsigned char *)realloc(NULL, data_size);
-    memset(data, 0, data_size);
     while(true)
     {
         if(commands.size() == ip) return;
