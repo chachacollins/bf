@@ -1,8 +1,35 @@
 #include <cstring>
+#include <fcntl.h>
+#include <sys/mman.h>
+#include <sys/stat.h>
 
 #include <fstream>
 #include <iostream>
 #include <vector>
+
+char *read_file(char *filepath)
+{
+    int fd = open(filepath, O_RDONLY);
+    if (fd < 0) [[unlikely]]
+    {
+        perror("ERROR: ");
+        exit(69);
+    }
+    struct stat  sb;
+    if (fstat(fd, &sb) == -1) [[unlikely]]
+    {
+        perror("ERROR: ");
+        exit(69);
+    }
+    void *addr = mmap(NULL, sb.st_size, PROT_READ, MAP_PRIVATE,fd, 0);
+    if (addr == MAP_FAILED) [[unlikely]]
+    {
+        perror("MMAP");
+        exit(69);
+    }
+    madvise(addr, sb.st_size, MADV_SEQUENTIAL);
+    return (char*)addr;
+}
 
 enum CommandKind
 {
@@ -24,28 +51,16 @@ struct Command
 
 class Lexer
 {
-    std::string source;
+    std::string_view source;
 public:
     Lexer(char *src)
     {
-        if (std::ifstream is{src, std::ios::binary | std::ios::ate})
-        {
-            auto size = is.tellg();
-            std::string str(size, '\0');
-            is.seekg(0);
-            is.read(&str[0], size);
-            source = std::move(str);
-        }
-        else
-        {
-            std::cerr << "ERROR: file" << src << " does not exist\n";
-        }
+        source = src;
     }
     std::vector<Command> get_commands()
     {
         std::vector<Command> commands;
         std::vector<int> addr_stk;
-        char c;
         int idx = 0;
         for(auto c: source)
         {
@@ -135,7 +150,7 @@ void eval(std::vector<Command> &commands)
 {
     size_t dp = 0;
     size_t ip = 0;
-    int data_size = 1024 * 1024;
+    size_t data_size = 1024 * 1024;
     unsigned char *data = (unsigned char *)realloc(NULL, data_size);
     memset(data, 0, data_size);
     while(true)
@@ -204,7 +219,8 @@ int main(int argc, char** argv)
         std::cerr << "ERROR: please provide a file to interpret\n";
         return 1;
     }
-    Lexer lexer = Lexer(argv[1]);
+    char *file = read_file(argv[1]);
+    Lexer lexer = Lexer(file);
     std::vector<Command> commands = lexer.get_commands();
     eval(commands);
     return 0;
